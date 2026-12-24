@@ -12,9 +12,12 @@ import { formatCurrency, formatDate } from '../../utils/formatters';
 export default function CustomerDashboard() {
   const { currentUser } = useAuth();
 
+  // currentUser object reference changes after every refreshCurrentUser() call,
+  // so this useMemo re-runs correctly after each banking operation.
   const transactions = useMemo(
     () => getTransactionsByAccount(currentUser?.accountNumber),
-    [currentUser?.accountNumber]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentUser]
   );
 
   const totalDeposits = useMemo(
@@ -26,7 +29,10 @@ export default function CustomerDashboard() {
     [transactions]
   );
   const totalTransfers = useMemo(
-    () => transactions.filter((t) => t.type === 'transfer' && t.senderAccount === currentUser?.accountNumber).reduce((s, t) => s + t.amount, 0),
+    () =>
+      transactions
+        .filter((t) => t.type === 'transfer' && t.senderAccount === currentUser?.accountNumber)
+        .reduce((s, t) => s + t.amount, 0),
     [transactions, currentUser]
   );
 
@@ -44,7 +50,7 @@ export default function CustomerDashboard() {
         </p>
       </div>
 
-      {/* Account number banner */}
+      {/* Account balance banner */}
       <div className="bg-gradient-to-r from-[#142D4E] to-[#2563EB] rounded-2xl p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p className="text-white/60 text-xs mb-1 uppercase tracking-wide">Current Balance</p>
@@ -80,21 +86,25 @@ export default function CustomerDashboard() {
           value={formatCurrency(totalDeposits)}
           icon={<ArrowDownLeft className="w-5 h-5" />}
           color="green"
-          subtitle={`${transactions.filter((t) => t.type === 'deposit').length} transactions`}
+          subtitle={`${transactions.filter((t) => t.type === 'deposit').length} deposits`}
         />
         <SummaryCard
           title="Total Withdrawals"
           value={formatCurrency(totalWithdrawals)}
           icon={<ArrowUpRight className="w-5 h-5" />}
           color="red"
-          subtitle={`${transactions.filter((t) => t.type === 'withdrawal').length} transactions`}
+          subtitle={`${transactions.filter((t) => t.type === 'withdrawal').length} withdrawals`}
         />
         <SummaryCard
           title="Transfers Sent"
           value={formatCurrency(totalTransfers)}
           icon={<ArrowLeftRight className="w-5 h-5" />}
           color="teal"
-          subtitle={`${transactions.filter((t) => t.type === 'transfer' && t.senderAccount === currentUser?.accountNumber).length} transfers`}
+          subtitle={`${
+            transactions.filter(
+              (t) => t.type === 'transfer' && t.senderAccount === currentUser?.accountNumber
+            ).length
+          } transfers`}
         />
       </div>
 
@@ -108,7 +118,9 @@ export default function CustomerDashboard() {
       <Card>
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-base font-semibold text-slate-800">Recent Transactions</h2>
-          <a href="/transactions" className="text-xs text-[#2563EB] font-medium hover:underline">View all</a>
+          <a href="/transactions" className="text-xs text-[#2563EB] font-medium hover:underline">
+            View all
+          </a>
         </div>
         <RecentTransactions transactions={recent} currentAccountNumber={currentUser?.accountNumber} />
       </Card>

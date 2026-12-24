@@ -9,9 +9,9 @@ import { getTransactionsByAccount } from '../../services/storageService';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
 
 const TYPE_META = {
-  deposit:    { label: 'Deposit',    icon: <ArrowDownLeft className="w-4 h-4" />,  color: 'deposit',    textColor: 'text-green-600', sign: '+' },
-  withdrawal: { label: 'Withdrawal', icon: <ArrowUpRight className="w-4 h-4" />,   color: 'withdrawal', textColor: 'text-red-600',   sign: '-' },
-  transfer:   { label: 'Transfer',   icon: <ArrowLeftRight className="w-4 h-4" />, color: 'transfer',   textColor: 'text-blue-600',  sign: ''  },
+  deposit:    { label: 'Deposit',    icon: <ArrowDownLeft className="w-4 h-4" />,  color: 'deposit',    textColor: 'text-green-600' },
+  withdrawal: { label: 'Withdrawal', icon: <ArrowUpRight className="w-4 h-4" />,   color: 'withdrawal', textColor: 'text-red-600'   },
+  transfer:   { label: 'Transfer',   icon: <ArrowLeftRight className="w-4 h-4" />, color: 'transfer',   textColor: 'text-blue-600'  },
 };
 
 const FILTERS = ['all', 'deposit', 'withdrawal', 'transfer'];
@@ -22,9 +22,12 @@ export default function TransactionHistoryPage() {
   const [filter, setFilter] = useState('all');
   const [sortAsc, setSortAsc] = useState(false);
 
+  // Re-reads from localStorage whenever currentUser object changes
+  // (currentUser changes after every refreshCurrentUser call in BankContext)
   const all = useMemo(
     () => getTransactionsByAccount(currentUser?.accountNumber),
-    [currentUser?.accountNumber]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentUser]
   );
 
   const filtered = useMemo(() => {
@@ -51,7 +54,9 @@ export default function TransactionHistoryPage() {
     <CustomerLayout>
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-[#0F172A]">Transaction History</h1>
-        <p className="text-slate-500 text-sm mt-1">{all.length} total transactions on your account</p>
+        <p className="text-slate-500 text-sm mt-1">
+          {all.length} total transaction{all.length !== 1 ? 's' : ''} on your account
+        </p>
       </div>
 
       <Card padding={false}>
@@ -101,7 +106,11 @@ export default function TransactionHistoryPage() {
           <EmptyState
             icon={<ClockIcon className="w-8 h-8 text-slate-400" />}
             title="No transactions found"
-            description="Try adjusting your search or filter."
+            description={
+              all.length === 0
+                ? 'Make your first deposit to get started.'
+                : 'Try adjusting your search or filter.'
+            }
           />
         ) : (
           <div className="overflow-x-auto">
@@ -109,7 +118,10 @@ export default function TransactionHistoryPage() {
               <thead className="bg-slate-50 border-b border-slate-100">
                 <tr>
                   {['Transaction ID', 'Type', 'Description', 'Amount', 'Date & Time', 'Balance After', 'Status'].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap">
+                    <th
+                      key={h}
+                      className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap"
+                    >
                       {h}
                     </th>
                   ))}
@@ -126,7 +138,9 @@ export default function TransactionHistoryPage() {
 
                   return (
                     <tr key={txn.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-4 py-3.5 font-mono text-xs text-slate-500 whitespace-nowrap">{txn.id}</td>
+                      <td className="px-4 py-3.5 font-mono text-xs text-slate-500 whitespace-nowrap">
+                        {txn.id}
+                      </td>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-1.5">
                           <span className={meta.textColor}>{meta.icon}</span>
@@ -139,8 +153,12 @@ export default function TransactionHistoryPage() {
                       <td className={`px-4 py-3.5 font-semibold whitespace-nowrap ${amtColor}`}>
                         {sign}{formatCurrency(txn.amount)}
                       </td>
-                      <td className="px-4 py-3.5 text-slate-400 text-xs whitespace-nowrap">{formatDateTime(txn.createdAt)}</td>
-                      <td className="px-4 py-3.5 font-medium text-slate-700 whitespace-nowrap">{formatCurrency(txn.balanceAfter)}</td>
+                      <td className="px-4 py-3.5 text-slate-400 text-xs whitespace-nowrap">
+                        {formatDateTime(txn.createdAt)}
+                      </td>
+                      <td className="px-4 py-3.5 font-medium text-slate-700 whitespace-nowrap">
+                        {formatCurrency(txn.balanceAfter)}
+                      </td>
                       <td className="px-4 py-3.5">
                         <Badge variant="completed">{txn.status}</Badge>
                       </td>
@@ -152,7 +170,7 @@ export default function TransactionHistoryPage() {
           </div>
         )}
 
-        {/* Footer count */}
+        {/* Footer row count */}
         {filtered.length > 0 && (
           <div className="px-5 py-3 border-t border-slate-100 text-xs text-slate-400">
             Showing {filtered.length} of {all.length} transactions

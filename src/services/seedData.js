@@ -1,4 +1,3 @@
-import { generateTransactionId, generateId } from '../utils/idGenerator';
 import {
   getCustomers,
   saveCustomers,
@@ -8,51 +7,62 @@ import {
   clearAllData,
 } from './storageService';
 
-const DEMO_CUSTOMERS = [
-  {
-    id: generateId(),
-    accountNumber: '1000000001',
-    fullName: 'Abebe Girma',
-    email: 'abebe@example.com',
-    phone: '0911111111',
-    password: 'password123',
-    balance: 15000,
-    status: 'active',
-    createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: generateId(),
-    accountNumber: '1000000002',
-    fullName: 'Sara Tadesse',
-    email: 'sara@example.com',
-    phone: '0922222222',
-    password: 'password123',
-    balance: 32000,
-    status: 'active',
-    createdAt: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: generateId(),
-    accountNumber: '1000000003',
-    fullName: 'Dawit Bekele',
-    email: 'dawit@example.com',
-    phone: '0933333333',
-    password: 'password123',
-    balance: 8500,
-    status: 'active',
-    createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
-  },
-];
+// Fixed IDs — defined as constants so they never change between resets
+const CUSTOMER_IDS = {
+  abebe: 'demo-customer-abebe-001',
+  sara:  'demo-customer-sara-002',
+  dawit: 'demo-customer-dawit-003',
+};
 
-function buildDemoTransactions(customers) {
-  const [abebe, sara, dawit] = customers;
+function makeDemoCustomers() {
+  const now = Date.now();
+  const day = 24 * 60 * 60 * 1000;
+  return [
+    {
+      id: CUSTOMER_IDS.abebe,
+      accountNumber: '1000000001',
+      fullName: 'Abebe Girma',
+      email: 'abebe@example.com',
+      phone: '0911111111',
+      password: 'password123',
+      balance: 15000,
+      status: 'active',
+      createdAt: new Date(now - 30 * day).toISOString(),
+    },
+    {
+      id: CUSTOMER_IDS.sara,
+      accountNumber: '1000000002',
+      fullName: 'Sara Tadesse',
+      email: 'sara@example.com',
+      phone: '0922222222',
+      password: 'password123',
+      balance: 32000,
+      status: 'active',
+      createdAt: new Date(now - 20 * day).toISOString(),
+    },
+    {
+      id: CUSTOMER_IDS.dawit,
+      accountNumber: '1000000003',
+      fullName: 'Dawit Bekele',
+      email: 'dawit@example.com',
+      phone: '0933333333',
+      password: 'password123',
+      balance: 8500,
+      status: 'active',
+      createdAt: new Date(now - 10 * day).toISOString(),
+    },
+  ];
+}
+
+function makeDemoTransactions() {
   const now = Date.now();
   const day = 24 * 60 * 60 * 1000;
 
   return [
+    // Abebe deposits 20000
     {
-      id: generateTransactionId(),
-      senderAccount: abebe.accountNumber,
+      id: 'TXN-DEMO-001',
+      senderAccount: '1000000001',
       receiverAccount: null,
       type: 'deposit',
       amount: 20000,
@@ -61,9 +71,10 @@ function buildDemoTransactions(customers) {
       balanceAfter: 20000,
       createdAt: new Date(now - 28 * day).toISOString(),
     },
+    // Sara deposits 50000
     {
-      id: generateTransactionId(),
-      senderAccount: sara.accountNumber,
+      id: 'TXN-DEMO-002',
+      senderAccount: '1000000002',
       receiverAccount: null,
       type: 'deposit',
       amount: 50000,
@@ -72,9 +83,10 @@ function buildDemoTransactions(customers) {
       balanceAfter: 50000,
       createdAt: new Date(now - 18 * day).toISOString(),
     },
+    // Abebe withdraws 5000
     {
-      id: generateTransactionId(),
-      senderAccount: abebe.accountNumber,
+      id: 'TXN-DEMO-003',
+      senderAccount: '1000000001',
       receiverAccount: null,
       type: 'withdrawal',
       amount: 5000,
@@ -83,10 +95,11 @@ function buildDemoTransactions(customers) {
       balanceAfter: 15000,
       createdAt: new Date(now - 15 * day).toISOString(),
     },
+    // Sara transfers 3000 to Abebe — sender record
     {
-      id: generateTransactionId(),
-      senderAccount: sara.accountNumber,
-      receiverAccount: abebe.accountNumber,
+      id: 'TXN-DEMO-004',
+      senderAccount: '1000000002',
+      receiverAccount: '1000000001',
       type: 'transfer',
       amount: 3000,
       description: 'Sent to Abebe',
@@ -94,20 +107,22 @@ function buildDemoTransactions(customers) {
       balanceAfter: 47000,
       createdAt: new Date(now - 10 * day).toISOString(),
     },
+    // Sara transfers 3000 to Abebe — recipient record (shows in Abebe's history)
     {
-      id: generateTransactionId(),
-      senderAccount: sara.accountNumber,
-      receiverAccount: abebe.accountNumber,
+      id: 'TXN-DEMO-005',
+      senderAccount: '1000000002',
+      receiverAccount: '1000000001',
       type: 'transfer',
       amount: 3000,
-      description: 'Sent to Abebe (received)',
+      description: 'Received from Sara Tadesse',
       status: 'completed',
       balanceAfter: 18000,
       createdAt: new Date(now - 10 * day).toISOString(),
     },
+    // Dawit deposits 10000
     {
-      id: generateTransactionId(),
-      senderAccount: dawit.accountNumber,
+      id: 'TXN-DEMO-006',
+      senderAccount: '1000000003',
       receiverAccount: null,
       type: 'deposit',
       amount: 10000,
@@ -116,9 +131,10 @@ function buildDemoTransactions(customers) {
       balanceAfter: 10000,
       createdAt: new Date(now - 8 * day).toISOString(),
     },
+    // Dawit withdraws 1500
     {
-      id: generateTransactionId(),
-      senderAccount: dawit.accountNumber,
+      id: 'TXN-DEMO-007',
+      senderAccount: '1000000003',
       receiverAccount: null,
       type: 'withdrawal',
       amount: 1500,
@@ -127,9 +143,10 @@ function buildDemoTransactions(customers) {
       balanceAfter: 8500,
       createdAt: new Date(now - 5 * day).toISOString(),
     },
+    // Sara withdraws 15000
     {
-      id: generateTransactionId(),
-      senderAccount: sara.accountNumber,
+      id: 'TXN-DEMO-008',
+      senderAccount: '1000000002',
       receiverAccount: null,
       type: 'withdrawal',
       amount: 15000,
@@ -137,6 +154,42 @@ function buildDemoTransactions(customers) {
       status: 'completed',
       balanceAfter: 32000,
       createdAt: new Date(now - 3 * day).toISOString(),
+    },
+    // Abebe deposits 1000 (bonus recent activity)
+    {
+      id: 'TXN-DEMO-009',
+      senderAccount: '1000000001',
+      receiverAccount: null,
+      type: 'deposit',
+      amount: 1000,
+      description: 'Cash deposit',
+      status: 'completed',
+      balanceAfter: 16000,
+      createdAt: new Date(now - 1 * day).toISOString(),
+    },
+    // Abebe transfers 1000 to Dawit — sender record
+    {
+      id: 'TXN-DEMO-010',
+      senderAccount: '1000000001',
+      receiverAccount: '1000000003',
+      type: 'transfer',
+      amount: 1000,
+      description: 'Sent to Dawit',
+      status: 'completed',
+      balanceAfter: 15000,
+      createdAt: new Date(now - 1 * day + 60000).toISOString(),
+    },
+    // Abebe transfers 1000 to Dawit — recipient record
+    {
+      id: 'TXN-DEMO-011',
+      senderAccount: '1000000001',
+      receiverAccount: '1000000003',
+      type: 'transfer',
+      amount: 1000,
+      description: 'Received from Abebe Girma',
+      status: 'completed',
+      balanceAfter: 9500,
+      createdAt: new Date(now - 1 * day + 60000).toISOString(),
     },
   ];
 }
@@ -146,10 +199,10 @@ function buildDemoTransactions(customers) {
  */
 export function seedDemoData() {
   const existing = getCustomers();
-  if (existing.length > 0) return; // already seeded
+  if (existing.length > 0) return;
 
-  saveCustomers(DEMO_CUSTOMERS);
-  saveTransactions(buildDemoTransactions(DEMO_CUSTOMERS));
+  saveCustomers(makeDemoCustomers());
+  saveTransactions(makeDemoTransactions());
 
   if (!getAdmin()) {
     saveAdmin({
@@ -161,12 +214,12 @@ export function seedDemoData() {
 }
 
 /**
- * Wipes all data and re-seeds.
+ * Wipes all data and re-seeds fresh demo data.
  */
 export function resetDemoData() {
   clearAllData();
-  saveCustomers(DEMO_CUSTOMERS);
-  saveTransactions(buildDemoTransactions(DEMO_CUSTOMERS));
+  saveCustomers(makeDemoCustomers());
+  saveTransactions(makeDemoTransactions());
   saveAdmin({
     email: 'admin@banksimulator.com',
     password: 'admin123',
