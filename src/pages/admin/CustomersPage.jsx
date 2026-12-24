@@ -34,8 +34,13 @@ export default function CustomersPage() {
   function handleToggle(customer) {
     const result = toggleCustomerStatus(customer.id);
     if (result.success) {
-      setCustomers(getCustomers());
-      if (selected?.id === customer.id) setSelected(result.customer);
+      const updated = getCustomers();
+      setCustomers(updated);
+      // Keep modal in sync with the freshly toggled customer
+      if (selected?.id === customer.id) {
+        const fresh = updated.find((c) => c.id === customer.id);
+        setSelected(fresh || null);
+      }
       showToast(
         `Account ${result.customer.status === 'active' ? 'activated' : 'deactivated'} successfully.`,
         result.customer.status === 'active' ? 'success' : 'warning'

@@ -343,15 +343,29 @@ A **Reset Demo Data** button will be available in the admin dashboard footer.
 - [ ] Admin: transaction monitoring
 
 ### Phase 4 — Polish & Testing
-- [ ] Toast notification system
-- [ ] Form validation messages
-- [ ] Empty states
-- [ ] Loading states on buttons
-- [ ] Responsive design review (mobile, tablet, desktop)
-- [ ] Full customer journey test: register → login → deposit → withdraw → transfer → history → logout
-- [ ] Admin journey test: login → view customers → deactivate account → view transactions → logout
-- [ ] Refresh persistence test (reload browser and confirm data survives)
-- [ ] Bug fixes
+- [x] Toast notification system — unique IDs, 4.5s auto-dismiss, 4 variants, aria-live
+- [x] Form validation messages — inline per-field errors on all forms
+- [x] Empty states — all tables have EmptyState component with icons
+- [x] Loading states on buttons — Loader2 spinner via Button component
+- [x] Responsive design — mobile sidebar with backdrop, sticky topbar, responsive grids
+- [x] Full customer journey: register → login → deposit → withdraw → transfer → history → logout
+- [x] Admin journey: login → view customers → deactivate → view transactions → reset data → logout
+- [x] Refresh persistence — session restored from localStorage on reload via AuthContext
+- [x] Bug fixes:
+  - Stale closure in refreshCurrentUser fixed with useRef
+  - BankContext reads fresh customer from storage before every operation
+  - Dashboard/History useMemo keyed on full currentUser object
+  - ProfilePage form synced via useEffect when currentUser changes
+  - Deactivated account blocked mid-session in BankContext
+  - PublicRoute redirects already-logged-in users
+  - Modal body scroll lock
+  - Toast duplicate ID fix with counter
+  - Zero-balance guard on withdraw page
+  - Transfer page remaining balance hint + Enter key account lookup
+  - Admin "View all" links use React Router Link
+  - Sidebar shows live balance chip
+  - ETB currency formatter with browser fallback
+  - Page title fixed to "NileBridge Bank Simulator"
 
 ---
 

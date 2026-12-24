@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Landmark, Eye, EyeOff, UserPlus, AlertCircle, CheckCircle } from 'lucide-react';
 import { registerCustomer } from '../../services/accountService';
-import { validateRegistration } from '../../utils/validators';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 
