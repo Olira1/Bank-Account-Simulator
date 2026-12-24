@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { Wallet, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Hash } from 'lucide-react';
 import CustomerLayout from '../../components/layout/CustomerLayout';
 import SummaryCard from '../../components/dashboard/SummaryCard';
@@ -118,9 +119,9 @@ export default function CustomerDashboard() {
       <Card>
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-base font-semibold text-slate-800">Recent Transactions</h2>
-          <a href="/transactions" className="text-xs text-[#2563EB] font-medium hover:underline">
+          <Link to="/transactions" className="text-xs text-[#2563EB] font-medium hover:underline">
             View all
-          </a>
+          </Link>
         </div>
         <RecentTransactions transactions={recent} currentAccountNumber={currentUser?.accountNumber} />
       </Card>

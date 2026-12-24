@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { Users, ArrowDownLeft, ArrowUpRight, Wallet, TrendingUp, RefreshCw } from 'lucide-react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import SummaryCard from '../../components/dashboard/SummaryCard';
@@ -10,8 +11,9 @@ import { formatCurrency, formatDateTime } from '../../utils/formatters';
 import { showToast } from '../../components/common/Toast';
 
 export default function AdminDashboard() {
-  const customers = useMemo(() => getCustomers(), []);
-  const transactions = useMemo(() => getTransactions(), []);
+  // Use state so the component re-renders if resetDemoData is called
+  const [customers, setCustomers] = useState(() => getCustomers());
+  const [transactions, setTransactions] = useState(() => getTransactions());
 
   const totalDeposits = useMemo(
     () => transactions.filter((t) => t.type === 'deposit').reduce((s, t) => s + t.amount, 0),
@@ -26,18 +28,27 @@ export default function AdminDashboard() {
     [customers]
   );
 
+  // Build a quick lookup map: accountNumber → fullName
+  const nameMap = useMemo(() => {
+    const m = {};
+    customers.forEach((c) => { m[c.accountNumber] = c.fullName; });
+    return m;
+  }, [customers]);
+
   const recent = transactions.slice(0, 10);
 
   function handleReset() {
     if (window.confirm('Reset all demo data? This will clear all accounts and transactions.')) {
       resetDemoData();
-      showToast('Demo data has been reset.', 'success');
-      window.location.reload();
+      setCustomers(getCustomers());
+      setTransactions(getTransactions());
+      showToast('Demo data has been reset successfully.', 'success');
     }
   }
 
   return (
     <AdminLayout>
+      {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[#0F172A]">Admin Dashboard</h1>
@@ -84,61 +95,86 @@ export default function AdminDashboard() {
         />
       </div>
 
-      {/* Stats row */}
+      {/* Quick stat row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <div className="bg-white rounded-2xl border border-slate-100 p-4 text-center">
+        <div className="bg-white rounded-2xl border border-slate-100 p-4 text-center shadow-sm">
           <p className="text-2xl font-bold text-[#2563EB]">{transactions.length}</p>
           <p className="text-xs text-slate-500 mt-1">Total Transactions</p>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-100 p-4 text-center">
-          <p className="text-2xl font-bold text-green-600">{customers.filter((c) => c.status === 'active').length}</p>
+        <div className="bg-white rounded-2xl border border-slate-100 p-4 text-center shadow-sm">
+          <p className="text-2xl font-bold text-green-600">
+            {customers.filter((c) => c.status === 'active').length}
+          </p>
           <p className="text-xs text-slate-500 mt-1">Active Accounts</p>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-100 p-4 text-center">
-          <p className="text-2xl font-bold text-red-500">{customers.filter((c) => c.status === 'inactive').length}</p>
+        <div className="bg-white rounded-2xl border border-slate-100 p-4 text-center shadow-sm">
+          <p className="text-2xl font-bold text-red-500">
+            {customers.filter((c) => c.status === 'inactive').length}
+          </p>
           <p className="text-xs text-slate-500 mt-1">Deactivated Accounts</p>
         </div>
       </div>
 
-      {/* Recent transactions */}
+      {/* Recent transactions table */}
       <Card padding={false}>
         <div className="p-5 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-[#2563EB]" />
             <h2 className="font-semibold text-slate-800">Recent Transactions</h2>
           </div>
-          <a href="/admin/transactions" className="text-xs text-[#2563EB] font-medium hover:underline">View all</a>
+          <Link to="/admin/transactions" className="text-xs text-[#2563EB] font-medium hover:underline">
+            View all
+          </Link>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 border-b border-slate-100">
-              <tr>
-                {['Account', 'Type', 'Amount', 'Description', 'Date'].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {recent.map((txn) => (
-                <tr key={txn.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="px-4 py-3 font-mono text-xs text-slate-600">{txn.senderAccount}</td>
-                  <td className="px-4 py-3">
-                    <Badge variant={txn.type}>{txn.type}</Badge>
-                  </td>
-                  <td className={`px-4 py-3 font-semibold whitespace-nowrap ${txn.type === 'deposit' ? 'text-green-600' : 'text-red-600'}`}>
-                    {formatCurrency(txn.amount)}
-                  </td>
-                  <td className="px-4 py-3 text-slate-500 max-w-[180px]">
-                    <span className="line-clamp-1">{txn.description}</span>
-                  </td>
-                  <td className="px-4 py-3 text-slate-400 text-xs whitespace-nowrap">{formatDateTime(txn.createdAt)}</td>
+
+        {recent.length === 0 ? (
+          <div className="py-12 text-center text-slate-400 text-sm">No transactions yet.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 border-b border-slate-100">
+                <tr>
+                  {['Customer', 'Account', 'Type', 'Amount', 'Description', 'Date'].map((h) => (
+                    <th
+                      key={h}
+                      className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap"
+                    >
+                      {h}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {recent.map((txn) => (
+                  <tr key={txn.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-4 py-3 text-slate-700 font-medium">
+                      {nameMap[txn.senderAccount] || '—'}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-slate-500">
+                      {txn.senderAccount}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant={txn.type}>{txn.type}</Badge>
+                    </td>
+                    <td
+                      className={`px-4 py-3 font-semibold whitespace-nowrap ${
+                        txn.type === 'deposit' ? 'text-green-600' : 'text-red-600'
+                      }`}
+                    >
+                      {formatCurrency(txn.amount)}
+                    </td>
+                    <td className="px-4 py-3 text-slate-500 max-w-[180px]">
+                      <span className="line-clamp-1">{txn.description}</span>
+                    </td>
+                    <td className="px-4 py-3 text-slate-400 text-xs whitespace-nowrap">
+                      {formatDateTime(txn.createdAt)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Card>
     </AdminLayout>
   );

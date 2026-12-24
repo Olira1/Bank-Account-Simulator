@@ -8,14 +8,14 @@ export const BankContext = createContext(null);
 export function BankProvider({ children }) {
   const { currentUser, refreshCurrentUser } = useContext(AuthContext);
 
-  // Ref so callbacks always have the latest currentUser.id without stale closure
+  // Ref so callbacks always access the latest currentUser.id without stale closure
   const currentUserRef = useRef(currentUser);
   currentUserRef.current = currentUser;
 
   /**
-   * Always fetch the freshest copy of the customer from localStorage
-   * right before performing an operation. This prevents stale-balance bugs
-   * when multiple operations happen in the same session.
+   * Re-reads the customer from localStorage before every operation.
+   * This ensures we always use the latest balance and status,
+   * even if the admin deactivated the account mid-session.
    */
   function getFresh() {
     const u = currentUserRef.current;
@@ -27,6 +27,9 @@ export function BankProvider({ children }) {
     (amount) => {
       const fresh = getFresh();
       if (!fresh) return { success: false, error: 'Not logged in.' };
+      if (fresh.status === 'inactive') {
+        return { success: false, error: 'Your account has been deactivated. Please contact support.' };
+      }
       const result = deposit(fresh, amount);
       if (result.success) refreshCurrentUser();
       return result;
@@ -38,6 +41,9 @@ export function BankProvider({ children }) {
     (amount) => {
       const fresh = getFresh();
       if (!fresh) return { success: false, error: 'Not logged in.' };
+      if (fresh.status === 'inactive') {
+        return { success: false, error: 'Your account has been deactivated. Please contact support.' };
+      }
       const result = withdraw(fresh, amount);
       if (result.success) refreshCurrentUser();
       return result;
@@ -49,6 +55,9 @@ export function BankProvider({ children }) {
     (recipientAccountNumber, amount, description) => {
       const fresh = getFresh();
       if (!fresh) return { success: false, error: 'Not logged in.' };
+      if (fresh.status === 'inactive') {
+        return { success: false, error: 'Your account has been deactivated. Please contact support.' };
+      }
       const result = transfer(fresh, recipientAccountNumber, amount, description);
       if (result.success) refreshCurrentUser();
       return result;
